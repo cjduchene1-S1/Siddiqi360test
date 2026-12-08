@@ -2,7 +2,8 @@
 const { createClient } = require('@supabase/supabase-js');
 
 exports.handler = async (event) => {
-  const adminKey = event.headers['x-admin-key'];
+  const adminKey = event.headers['x-admin-key']; console.log('DEBUG typed:', (adminKey||'').length, (adminKey||'').slice(-4));
+console.log('DEBUG stored:', (process.env.ADMIN_SECRET||'').length, (process.env.ADMIN_SECRET||'').slice(-4));
   if (!adminKey || adminKey !== process.env.ADMIN_SECRET) {
     return { statusCode: 401, body: JSON.stringify({ error: 'Not authorized' }) };
   }
