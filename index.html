@@ -119,11 +119,7 @@ border:1px solid var(--line); color:var(--ink-soft); cursor:pointer;
 }
 .day-chip.active{ background:var(--ink); color:#F4F3EE; border-color:var(--ink); }
 .day-slider-wrap{ padding:6px 2px 4px; margin:8px 0 4px; }
-.day-slider-label{ text-align:center; font-family:'Outfit', sans-serif; font-size:17px; font-weight:600; color:var(--ink); margin-bottom:8px; }
-.day-slider{ width:100%; height:6px; border-radius:4px; appearance:none; background:linear-gradient(to right, var(--optimize), var(--restore), var(--thrive)); outline:none; cursor:pointer; }
-.day-slider::-webkit-slider-thumb{ appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; border:4px solid var(--ink); box-shadow:0 2px 6px rgba(10,27,61,0.3); cursor:pointer; }
-.day-slider::-moz-range-thumb{ width:22px; height:22px; border-radius:50%; background:#fff; border:4px solid var(--ink); box-shadow:0 2px 6px rgba(10,27,61,0.3); cursor:pointer; border:none; outline:4px solid var(--ink); }
-.day-slider-scale{ display:flex; justify-content:space-between; font-size:10px; color:var(--ink-soft); font-family:'Inter', sans-serif; font-weight:600; letter-spacing:0.3px; margin-top:6px; text-transform:uppercase; }
+.day-slider-label{ text-align:center; font-family:'Outfit', sans-serif; font-size:17px; font-weight:600; color:var(--ink); }
 .ring-wrap{
 display:flex; justify-content:center; margin:14px 0 10px; position:relative;
 }
@@ -559,8 +555,6 @@ h1.page-title { font-size: 28px !important; }
 </div>
 <div class="day-slider-wrap">
 <div class="day-slider-label" id="daySliderLabel">Day 0</div>
-<input type="range" id="daySlider" class="day-slider" min="-120" max="150" value="0" oninput="onSliderInput(this.value)">
-<div class="day-slider-scale"><span>Surgery prep</span><span>Recovery</span></div>
 </div>
 <div class="journey-hero" id="journeyHero">
 <h1 class="journey-title">Your Recovery Journey</h1>
@@ -917,11 +911,7 @@ const taskMap = {
 ],
 };
 function updateDaySliderUI(day){
-document.getElementById('daySlider').value = day;
 document.getElementById('daySliderLabel').textContent = dayLabelText(day);
-}
-function onSliderInput(val){
-setDay(parseInt(val,10));
 }
 const phaseQuotes = {
 optimize:'Every step now sets up an easier recovery later.',
