@@ -493,11 +493,6 @@ h1.page-title { font-size: 28px !important; }
 .stage-caption{ font-size:10px; color:var(--ink); text-align:center; line-height:1.25; margin-top:3px; background:rgba(255,255,255,0.9); padding:2px 7px; border-radius:8px; box-shadow:0 2px 8px rgba(10,27,61,0.14); }
 .journey-stage.is-current .stage-badge{ transform:scale(1.12); box-shadow:0 0 0 4px rgba(223,168,44,0.55), 0 8px 20px rgba(0,0,0,0.4); }
 .journey-stage.is-next{ opacity:0.72; }
-.journey-progress{ margin:12px 4px 2px; }
-.journey-progress-track{ position:relative; height:8px; border-radius:6px; background:linear-gradient(to right, var(--optimize), var(--restore), var(--thrive)); overflow:visible; }
-.journey-progress-fill{ position:absolute; left:0; top:0; bottom:0; width:0%; border-radius:6px; background:rgba(255,255,255,0.55); transition:width .3s ease; }
-.journey-progress-dot{ position:absolute; top:50%; left:0%; width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid var(--ink); transform:translate(-50%,-50%); box-shadow:0 2px 6px rgba(0,0,0,0.3); transition:left .3s ease; }
-.journey-progress-labels{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:var(--ink-soft); margin-top:6px; letter-spacing:0.3px; }
 .day-summary-card{ padding:0; overflow:hidden; margin-top:16px; }
 .day-summary-day{ font-family:'Outfit', sans-serif; font-size:32px; font-weight:600; color:var(--ink); padding:18px 20px 0; }
 .day-summary-phase{ font-family:'Inter', sans-serif; font-size:13px; font-weight:700; letter-spacing:1.5px; padding:2px 20px 10px; }
@@ -598,10 +593,6 @@ h1.page-title { font-size: 28px !important; }
 <div class="stage-label" style="color:var(--thrive)">Thrive</div>
 <div class="stage-caption">Get back to<br>what you love</div>
 </div>
-</div>
-<div class="journey-progress">
-<div class="journey-progress-track"><div class="journey-progress-fill" id="journeyProgressFill"></div><div class="journey-progress-dot" id="journeyProgressDot"></div></div>
-<div class="journey-progress-labels"><span>Day −90</span><span>Surgery day</span><span>Day +90</span></div>
 </div>
 </div>
 <div class="card day-summary-card">
@@ -1009,9 +1000,6 @@ pin.style.transform = 'translate(-50%,-100%)';
 const pinLabel = document.getElementById('pinLabel');
 pinLabel.style.transform = pos.left < 20 ? 'translateX(28px)' : (pos.left > 80 ? 'translateX(-28px)' : 'translateX(0)');
 document.getElementById('pinDay').textContent = dayLabelText(day);
-const pct = (Math.max(-90, Math.min(90, day)) + 90) / 180 * 100;
-document.getElementById('journeyProgressFill').style.width = pct + '%';
-document.getElementById('journeyProgressDot').style.left = pct + '%';
 const phaseOrder = ['optimize', 'restore', 'thrive'];
 document.querySelectorAll('.journey-stage').forEach(function(el){
 const p = el.getAttribute('data-phase');
