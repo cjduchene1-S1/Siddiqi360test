@@ -493,6 +493,23 @@ h1.page-title { font-size: 28px !important; }
 .stage-caption{ font-size:10px; color:var(--ink); text-align:center; line-height:1.25; margin-top:3px; background:rgba(255,255,255,0.9); padding:2px 7px; border-radius:8px; box-shadow:0 2px 8px rgba(10,27,61,0.14); }
 .journey-stage.is-current .stage-badge{ transform:scale(1.12); box-shadow:0 0 0 4px rgba(223,168,44,0.55), 0 8px 20px rgba(0,0,0,0.4); }
 .journey-stage.is-next{ opacity:0.72; }
+.featured-video{ background:var(--ink); border-radius:18px; padding:16px; margin:10px 0 4px; color:#F4F3EE; box-shadow:0 10px 24px rgba(10,27,61,0.22); }
+.featured-video .fv-eyebrow{ font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+.featured-video .fv-title{ font-family:'Outfit', sans-serif; font-size:17px; font-weight:600; line-height:1.3; margin-bottom:10px; }
+.featured-video video{ width:100%; border-radius:12px; display:block; background:#000; max-height:340px; }
+.fv-actions{ display:flex; gap:8px; margin-top:10px; }
+.fv-btn{ flex:1; text-align:center; padding:9px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; border:1px solid rgba(244,243,238,0.35); color:#F4F3EE; }
+.fv-btn.primary{ background:var(--gold); border-color:var(--gold); color:var(--ink); }
+.video-row{ padding:12px 0; border-top:1px solid var(--line); }
+.video-row:first-child{ border-top:none; padding-top:2px; }
+.video-row .vr-head{ display:flex; align-items:center; gap:8px; cursor:pointer; }
+.video-row .vr-title{ flex:1; font-size:13.5px; font-weight:600; color:var(--ink); }
+.video-row .vr-day{ font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--ink-soft); }
+.video-row .vr-check{ width:22px; height:22px; border-radius:50%; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; flex-shrink:0; }
+.video-row.watched .vr-check{ background:var(--thrive); border-color:var(--thrive); }
+.video-row video{ width:100%; border-radius:12px; display:block; background:#000; margin-top:10px; max-height:340px; }
+.video-row.locked{ opacity:0.6; }
+.video-row.locked .vr-head{ cursor:default; }
 .day-summary-card{ padding:0; overflow:hidden; margin-top:16px; }
 .day-summary-day{ font-family:'Outfit', sans-serif; font-size:32px; font-weight:600; color:var(--ink); padding:18px 20px 0; }
 .day-summary-phase{ font-family:'Inter', sans-serif; font-size:13px; font-weight:700; letter-spacing:1.5px; padding:2px 20px 10px; }
@@ -569,6 +586,7 @@ h1.page-title { font-size: 28px !important; }
 <input type="range" id="daySlider" class="day-slider" min="-120" max="150" value="0" oninput="onSliderInput(this.value)">
 <div class="day-slider-scale"><span>Surgery prep</span><span>Recovery</span></div>
 </div>
+<div id="featuredVideoSlot"></div>
 <div class="journey-hero" id="journeyHero">
 <h1 class="journey-title">Your Recovery Journey</h1>
 <div class="journey-sub">Progress today. A stronger tomorrow.</div>
@@ -775,6 +793,11 @@ h1.page-title { font-size: 28px !important; }
 <div class="contact-row"><div><div class="who">Triage nurse · urgent concerns</div><div class="what">Robin Fleck, RN</div></div><div class="num">972-608-8868</div></div>
 <div class="contact-row"><div><div class="who">1 & 2 week post-op</div><div class="what">Taylor Wade, RN</div></div><div class="num">972-608-8868</div></div>
 <div class="contact-row"><div><div class="who">6 week recovery eval</div><div class="what">Cindy Ayers-Winnubst, PT</div></div><div class="num">972-608-8868</div></div>
+</div>
+<div class="card" id="videosCard">
+<div class="eyebrow" style="margin-bottom:4px;">Videos</div>
+<div style="font-size:11.5px; color:var(--ink-soft); line-height:1.6; margin-bottom:6px;">Short videos from Dr. Siddiqi, shown as your journey reaches each one.</div>
+<div id="videoList"></div>
 </div>
 <div style="text-align:center; margin-top:18px; padding-bottom:6px;">
 <a href="privacy.html" target="_blank" rel="noopener" style="font-size:11.5px; color:var(--ink-soft); text-decoration:underline;">Privacy Policy</a>
@@ -1032,6 +1055,8 @@ renderShop(day);
 renderMedSchedule();
 renderWalkTargets(day);
 updateProgressDots();
+renderFeaturedVideo(day);
+renderVideos(day);
 }
 function renderTasks(day){
 const tasks = taskMap[String(day)] || [];
@@ -1580,6 +1605,108 @@ molecule: `<svg viewBox="0 0 300 170">
 return scenes[type] || scenes.leaf;
 }
 // -------- PERSISTENCE (demo-only; NOT a HIPAA data store) --------
+// Surgeon videos, one per milestone day. Files are 720p MP4s in the Supabase
+// Storage bucket "patient-videos" (public read URLs); the bucket is filled
+// separately from the app code. A video is released on its day, featured on
+// Home until watched or superseded, and then lives in the Track archive.
+const VIDEO_BASE_URL = 'https://xnuwwgnyiqnjtumwvdpm.supabase.co/storage/v1/object/public/patient-videos/';
+const VIDEOS = [
+{id:'4w-pre', day:-28, title:'4 weeks before surgery', file:'4w-pre.mp4'},
+{id:'3w-pre', day:-21, title:'3 weeks before surgery', file:'3w-pre.mp4'},
+{id:'2w-pre', day:-14, title:'2 weeks before surgery', file:'2w-pre.mp4'},
+{id:'1w-pre', day:-7, title:'1 week before surgery', file:'1w-pre.mp4'},
+{id:'1w-post', day:7, title:'1 week after surgery', file:'1w-post.mp4'},
+{id:'2w-post', day:14, title:'2 weeks after surgery', file:'2w-post.mp4'},
+{id:'3w-post', day:21, title:'3 weeks after surgery', file:'3w-post.mp4'},
+{id:'4w-post', day:28, title:'4 weeks after surgery', file:'4w-post.mp4'},
+{id:'6w-post', day:42, title:'6 weeks after surgery', file:'6w-post.mp4'},
+{id:'3m-post', day:90, title:'3 months after surgery', file:'3m-post.mp4'},
+{id:'6m-post', day:180, title:'6 months after surgery', file:'6m-post.mp4'},
+{id:'1y-post', day:365, title:'1 year after surgery', file:'1y-post.mp4'},
+];
+function videoUrl(v){ return VIDEO_BASE_URL + v.file; }
+function videosWatched(){ return demoState.videosWatched || (demoState.videosWatched = {}); }
+function markVideoWatched(id){
+videosWatched()[id] = true;
+saveState();
+renderFeaturedVideo(currentDay);
+renderVideos(currentDay);
+}
+function featuredVideoFor(day){
+const released = VIDEOS.filter(v => v.day <= day);
+if(!released.length) return null;
+const latest = released[released.length - 1];
+if(videosWatched()[latest.id]) return null; // watched: it has moved to the archive
+if(demoState.videoDismissed === latest.id) return null; // closed for now; archive still has it
+return latest;
+}
+function renderFeaturedVideo(day){
+const slot = document.getElementById('featuredVideoSlot');
+if(!slot) return;
+const v = featuredVideoFor(day);
+slot.innerHTML = '';
+if(!v) return;
+const card = document.createElement('div');
+card.className = 'featured-video';
+const eyebrow = document.createElement('div');
+eyebrow.className = 'fv-eyebrow';
+eyebrow.textContent = 'New video from Dr. Siddiqi';
+const titleEl = document.createElement('div');
+titleEl.className = 'fv-title';
+titleEl.textContent = v.title;
+const vid = document.createElement('video');
+vid.controls = true; vid.playsInline = true; vid.preload = 'metadata'; vid.src = videoUrl(v);
+vid.addEventListener('ended', function(){ markVideoWatched(v.id); });
+const actions = document.createElement('div');
+actions.className = 'fv-actions';
+const watchedBtn = document.createElement('div');
+watchedBtn.className = 'fv-btn primary';
+watchedBtn.textContent = 'I watched this';
+watchedBtn.addEventListener('click', function(){ markVideoWatched(v.id); });
+const laterBtn = document.createElement('div');
+laterBtn.className = 'fv-btn';
+laterBtn.textContent = 'Not now';
+laterBtn.addEventListener('click', function(){ dismissFeaturedVideo(v.id); });
+actions.appendChild(watchedBtn); actions.appendChild(laterBtn);
+card.appendChild(eyebrow); card.appendChild(titleEl); card.appendChild(vid); card.appendChild(actions);
+slot.appendChild(card);
+}
+function dismissFeaturedVideo(id){
+demoState.videoDismissed = id;
+saveState();
+renderFeaturedVideo(currentDay);
+}
+function renderVideos(day){
+const list = document.getElementById('videoList');
+if(!list) return;
+list.innerHTML = '';
+VIDEOS.forEach(function(v){
+const released = v.day <= day;
+const watched = !!videosWatched()[v.id];
+const row = document.createElement('div');
+row.className = 'video-row' + (watched ? ' watched' : '') + (released ? '' : ' locked');
+const head = document.createElement('div');
+head.className = 'vr-head';
+const check = document.createElement('div');
+check.className = 'vr-check';
+check.textContent = watched ? '\u2713' : '';
+const titleEl = document.createElement('div');
+titleEl.className = 'vr-title';
+titleEl.textContent = v.title;
+const dayEl = document.createElement('div');
+dayEl.className = 'vr-day';
+dayEl.textContent = released ? dayLabelText(v.day) : 'Available ' + dayLabelText(v.day);
+head.appendChild(check); head.appendChild(titleEl); head.appendChild(dayEl);
+row.appendChild(head);
+if(released){
+const vid = document.createElement('video');
+vid.controls = true; vid.playsInline = true; vid.preload = 'none'; vid.src = videoUrl(v);
+vid.addEventListener('ended', function(){ markVideoWatched(v.id); });
+row.appendChild(vid);
+}
+list.appendChild(row);
+});
+}
 let demoState = { tasks:{}, ex:{}, pills:{}, pain:3 };
 async function loadState(){
 try{
@@ -1825,6 +1952,15 @@ goTo('splash');
 // if the app hasn't been opened in days. On the plain web/PWA version,
 // window.Capacitor doesn't exist, so all of this quietly does nothing.
 const NOTIF_WINDOW_DAYS = 21; // stay well under iOS's 64-pending-notification cap
+function setupVideoNotificationTap(){
+if(!window.Capacitor?.Plugins?.LocalNotifications) return;
+try{
+window.Capacitor.Plugins.LocalNotifications.addListener('localNotificationActionPerformed', function(){
+setDay(computeRealDay());
+goTo('home');
+});
+}catch(e){ /* older plugin versions may not support the listener; tapping still opens the app */ }
+}
 async function requestNotificationPermission(){
 if(!window.Capacitor?.Plugins?.LocalNotifications) return false;
 const { LocalNotifications } = window.Capacitor.Plugins;
@@ -1857,6 +1993,20 @@ body: 'You have a reminder today \u2014 tap to view',
 schedule: { at: fireDate },
 });
 }
+for(const v of VIDEOS){
+if(v.day < -NOTIF_WINDOW_DAYS || v.day > NOTIF_WINDOW_DAYS) continue; // beyond the 21-day local window: server push covers these later
+const fireDate = new Date(surgery);
+fireDate.setDate(fireDate.getDate() + v.day);
+fireDate.setHours(9, 0, 0, 0);
+if(fireDate.getTime() <= Date.now()) continue;
+notifications.push({
+id: 1000 + VIDEOS.indexOf(v),
+title: 'Siddiqi 360',
+body: 'A new video from Dr. Siddiqi is ready \u2014 tap to watch',
+schedule: { at: fireDate },
+extra: { videoId: v.id },
+});
+}
 if(notifications.length){
 await LocalNotifications.schedule({ notifications });
 }
@@ -1885,6 +2035,7 @@ renderMovePhaseTabs();
 renderExercises();
 applyPersistedChecks();
 if(window.Notification && Notification.permission === 'granted') startReminderScheduler();
+setupVideoNotificationTap();
 if(demoState.signedIn){ goTo('home'); scheduleLocalNotifications(); } // returning patient: skip splash and sign-in entirely, refresh the reminder queue
 }
 init();
