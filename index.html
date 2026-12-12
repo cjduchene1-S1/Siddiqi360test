@@ -1981,7 +1981,7 @@ let id = 1;
 for(let offset = -NOTIF_WINDOW_DAYS; offset <= NOTIF_WINDOW_DAYS; offset++){
 const fireDate = new Date(surgery);
 fireDate.setDate(fireDate.getDate() + offset);
-fireDate.setHours(9, 0, 0, 0); // one generic morning check-in per day, per Apple's guidance to keep notification content non-descriptive
+fireDate.setHours(7, 0, 0, 0); // one generic morning check-in per day, per Apple's guidance to keep notification content non-descriptive
 if(fireDate.getTime() <= Date.now()) continue; // never schedule in the past
 const hasContent = (taskMap[String(offset)] && taskMap[String(offset)].length) ||
 dayPoints.some(d => d.day === offset);
@@ -1997,7 +1997,7 @@ for(const v of VIDEOS){
 if(v.day < -NOTIF_WINDOW_DAYS || v.day > NOTIF_WINDOW_DAYS) continue; // beyond the 21-day local window: server push covers these later
 const fireDate = new Date(surgery);
 fireDate.setDate(fireDate.getDate() + v.day);
-fireDate.setHours(9, 0, 0, 0);
+fireDate.setHours(7, 0, 0, 0);
 if(fireDate.getTime() <= Date.now()) continue;
 notifications.push({
 id: 1000 + VIDEOS.indexOf(v),
